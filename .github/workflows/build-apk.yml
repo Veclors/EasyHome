@@ -1,0 +1,62 @@
+name: Build Easy Home APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Prepare signing keystores for CI build
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          keytool -genkeypair -v \
+            -keystore "${{ github.workspace }}/ci-release.jks" \
+            -alias upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 3650 \
+            -storepass android \
+            -keypass android \
+            -dname "CN=Easy Home,OU=Mobile,O=Personal,L=Local,ST=Local,C=US"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build shrunk release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/ci-release.jks
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Rename APK for easy download
+        run: cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/EasyHome.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EasyHome-APK
+          path: app/build/outputs/apk/release/EasyHome.apk
+          retention-days: 30

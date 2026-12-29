@@ -1,0 +1,6 @@
+{
+  "name": "Easy Home",
+  "description": "An ultra-lightweight, high-contrast home launcher built for seniors with one-tap app adding and minimal RAM, battery, and storage use.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
